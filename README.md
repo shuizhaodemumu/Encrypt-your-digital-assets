@@ -1,12 +1,14 @@
 # Encrypt your digital assets
 
+[Windows 2.6.1 · Capture protection / 防录屏说明](docs/Windows-2.6.1.md)
+
 [中文说明](README.zh-CN.md) · Rust · Windows · Ubuntu · Android
 
 Offline encryption and device-bound licensing for Windows application folders, video, audio, presentations, images and documents. Choose the edition for the recipient's operating system:
 
 | Edition | Download | Source and usage |
 | --- | --- | --- |
-| Windows x64 · 2.6.0 | [Portable Windows package](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/v2.6.0) | Root source; Windows details below |
+| Windows x64 · 2.6.1 | [Portable Windows package](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/v2.6.1) | Root source; Windows details below |
 | Windows online · 2.7.1 | [Windows ZIP + Docker](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/windows-online-v2.7.1) | [Server source](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/tree/windows-online/license-server) · [部署与使用](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/blob/windows-online/docs/WINDOWS-ONLINE.zh-CN.md) |
 | Ubuntu x86_64 · 0.1.3 | [DEB and self-contained RUN](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/ubuntu-v0.1.3) | [Ubuntu README](ubuntu/README.md) · [Validation](ubuntu/VALIDATION.md) |
 | Android ARM64 · 0.1.0 preview | [Android APK + dedicated Windows administrator](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/android-v0.1.0-preview) | [Android source and usage](android/README.md) · [Validation](android/VALIDATION.md) |
@@ -74,7 +76,7 @@ Container support does not guarantee every codec, resolution or GPU driver. Powe
 
 ## Use the application
 
-Download the current portable package from [Windows 2.5.2](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/v2.6.0). Extract it to a writable directory and run `Packager.exe`. `DeviceTool.cmd` opens enrollment; `Install.cmd` installs it for the current user and creates shortcuts. Building from source produces `Packager.exe`, `DeviceTool.exe` and `Packager-Setup.exe` in `程序/`. Binary names and the internal Cargo package remain stable for compatibility; the project display name is **Encrypt your digital assets**.
+Download the current portable package from [Windows 2.5.2](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/v2.6.1). Extract it to a writable directory and run `Packager.exe`. `DeviceTool.cmd` opens enrollment; `Install.cmd` installs it for the current user and creates shortcuts. Building from source produces `Packager.exe`, `DeviceTool.exe` and `Packager-Setup.exe` in `程序/`. Binary names and the internal Cargo package remain stable for compatibility; the project display name is **Encrypt your digital assets**.
 
 1. Create or unlock the issuer key. Keep the `.issuerkey`, password and administrator-only `.olmeta` content catalog private.
 2. Import the original content without previewing it, then build its encrypted EXE in the background with progress. Send only that EXE to the recipient.
