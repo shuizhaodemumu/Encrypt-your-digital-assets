@@ -1,3 +1,7 @@
+# Windows 2.6.2 · PPT 与 EXE 受保护显示
+
+PowerPoint 原生放映和 EXE＋DLL 应用在独立桌面运行，通过捕获排除窗口显示。已实测设备授权、PPT 翻页和退出、应用鼠标和键盘输入，以及 FFmpeg 桌面捕获。详见[下载、升级与兼容范围](docs/Windows-2.6.2.md)。
+
 # Windows 2.6.0 · EXE 与 DLL 整目录授权
 
 发布日期：2026-11-14。离线稳定版。

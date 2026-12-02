@@ -1,3 +1,7 @@
+# Windows 2.6.2 validation
+
+30 automated tests passed and 3 were skipped. Separate interactive tests used licensed PPT and EXE + DLL packages. Each foreground protected window was excluded in 24 of 24 FFmpeg GDI desktop capture samples. [Test details and limits](docs/Windows-2.6.2.md).
+
 # Windows 2.6.0 current validation
 
 [本次发布验证 / Release validation](docs/Windows-2.6.0-validation.md). 29 passed, 3 ignored; real EXE + DLL licensing and cleanup passed.
