@@ -10,7 +10,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo fmt --check
-      - run: cargo test --locked
+      # These Windows integration tests share the first-run, per-user RSA device key.
+      - name: Run Windows tests against a fresh device store
+        shell: pwsh
+        run: |
+          $env:OFFLINE_LICENSE_VLC_DATA_ROOT = Join-Path $env:RUNNER_TEMP 'OfflineLicenseVlcRust'
+          cargo test --locked -- --test-threads=1
       - run: cargo build --locked --release
       - uses: actions/upload-artifact@v7.0.2
         with:
