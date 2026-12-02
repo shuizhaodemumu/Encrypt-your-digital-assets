@@ -89,6 +89,7 @@ impl Drop for Handle {
     }
 }
 struct Running {
+    view: crate::protected_view::View,
     job: Handle,
     process: Handle,
     dir: PathBuf,
@@ -203,6 +204,13 @@ fn launch(
             let _ = working;
             let mut startup: STARTUPINFOW = std::mem::zeroed();
             startup.cb = std::mem::size_of_val(&startup) as u32;
+            let view = crate::protected_view::View::new(
+                &info.display_name,
+                false,
+                &uuid::Uuid::new_v4().simple().to_string(),
+            )?;
+            view.limit_to_job(job.0)?;
+            startup.lpDesktop = view.desktop_name.as_ptr() as *mut _;
             let mut pi: PROCESS_INFORMATION = std::mem::zeroed();
             ensure!(CreateProcessW(app.as_ptr(),command.as_mut_ptr(),std::ptr::null(),std::ptr::null(),0,CREATE_SUSPENDED,std::ptr::null(),cwd.as_ptr(),&startup,&mut pi)!=0,"无法启动 EXE：{}。请确认 DLL 和运行环境完整；需要管理员权限的程序请先以管理员身份打开授权程序。",std::io::Error::last_os_error());
             let process = Handle(pi.hProcess);
@@ -216,6 +224,7 @@ fn launch(
                 );
             }
             let running = Running {
+                view,
                 job,
                 process,
                 dir: dir.clone(),
@@ -281,7 +290,7 @@ impl Program {
             }
         }
         if let Some(r) = &self.running {
-            if r.active()? {
+            if !r.view.closed()? && r.active()? {
                 return Ok(State::Running);
             }
         }

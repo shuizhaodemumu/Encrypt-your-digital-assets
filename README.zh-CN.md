@@ -1,6 +1,8 @@
 # Encrypt your digital assets
 
-> **Windows 联网正式版 2.7.1 · Windows online licensing with self-hosted Docker server** · [Download](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/windows-online-v2.7.1) · [部署与使用](docs/WINDOWS-ONLINE.zh-CN.md)
+> **Windows 联网正式版 2.7.2 · Windows online licensing with self-hosted Docker server** · [Download](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/windows-online-v2.7.2) · [部署与使用](docs/WINDOWS-ONLINE.zh-CN.md)
+
+[2.7.2 Capture protection and upgrade / 防录屏与升级说明](docs/Release-notes-2.7.2.md)
 
 [English](README.md) · Rust · Windows、Ubuntu 与安卓
 
@@ -8,8 +10,8 @@
 
 | 版本 | 下载 | 源码与使用说明 |
 | --- | --- | --- |
-| Windows x64 · 2.6.0 | [Windows 便携包](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/v2.6.0) | 仓库根目录；下文为 Windows 说明 |
-| Windows online · 2.7.1 | [Windows ZIP](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/windows-online-v2.7.1) | [联网验证说明](docs/WINDOWS-ONLINE.zh-CN.md) · `windows-online` |
+| Windows x64 · 2.6.2 | [Windows 便携包](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/v2.6.2) | 仓库根目录；下文为 Windows 说明 |
+| Windows online · 2.7.2 | [Windows ZIP](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/windows-online-v2.7.2) | [联网验证说明](docs/WINDOWS-ONLINE.zh-CN.md) · `windows-online` |
 | Ubuntu x86_64 · 0.1.3 | [DEB 安装包 / 自带运行库 RUN](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/ubuntu-v0.1.3) | [Ubuntu 使用与构建](ubuntu/README.zh-CN.md) · [验证范围](ubuntu/VALIDATION.md) |
 | 安卓 ARM64 · 0.1.0 预览版 | [安卓 APK + 独立 Windows 授权工具](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/releases/tag/android-v0.1.0-preview) | [安卓使用与构建](android/README.md) · [验证范围](android/VALIDATION.md) |
 

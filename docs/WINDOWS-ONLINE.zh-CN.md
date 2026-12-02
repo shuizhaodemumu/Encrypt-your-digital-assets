@@ -1,4 +1,6 @@
-# Windows 联网正式版 2.7.1
+# Windows 联网正式版 2.7.2
+
+Windows 客户端 2.7.2 兼容现有 NAS 管理后台 2.7.1。更新客户端后，旧内容 EXE 也需升级或重新打包才能使用捕获保护。[受保护显示与升级说明](https://github.com/shuizhaodemumu/Encrypt-your-digital-assets/blob/windows-online-v2.7.2/docs/Release-notes-2.7.2.md)
 
 本版同时提供 Windows x64 签发工作台和可自行部署的 NAS 在线管理后台。Windows 程序包内运行 Packager.exe。DeviceTool.exe 用于设备请求。自托管用户首次连接时填写自己的 HTTPS 服务地址；定制构建可在编译前设置 LICENSE_MANAGER_DEFAULT_URL。
 

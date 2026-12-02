@@ -9,9 +9,11 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs,
     io::{Read, Write},
-    os::windows::{fs::OpenOptionsExt, process::CommandExt},
+    os::windows::{
+        fs::OpenOptionsExt,
+        io::{AsRawHandle, FromRawHandle, OwnedHandle},
+    },
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
     sync::{
         atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering},
         Arc,
@@ -217,13 +219,19 @@ fn slideshow_windows(file_name: &str) -> Vec<isize> {
         windows: vec![],
     };
     unsafe {
-        EnumWindows(Some(visit), &mut search as *mut _ as isize);
+        use windows_sys::Win32::System::StationsAndDesktops::*;
+        EnumDesktopWindows(
+            GetThreadDesktop(GetCurrentThreadId()),
+            Some(visit),
+            &mut search as *mut _ as isize,
+        );
     }
     search.windows
 }
 pub struct Presentation {
     session_lock: Option<fs::File>,
-    child: Child,
+    child: OwnedHandle,
+    view: crate::protected_view::View,
     dir: PathBuf,
     token: String,
     sequence: u64,
@@ -304,17 +312,42 @@ impl Presentation {
                     stop: false,
                 },
             )?;
-            let child = Command::new(std::env::current_exe()?)
-                .arg("--ppt-host")
-                .arg(&dir)
-                .creation_flags(0x08000000)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()?;
+            let view = crate::protected_view::View::new(&info.display_name, true, &token)?;
+            let exe = std::env::current_exe()?;
+            let app = platform::wide(&exe.to_string_lossy());
+            let mut cmd = platform::wide(&format!(
+                "\"{}\" --ppt-host \"{}\"",
+                exe.display(),
+                dir.display()
+            ));
+            let child = unsafe {
+                let mut si: STARTUPINFOW = std::mem::zeroed();
+                si.cb = std::mem::size_of_val(&si) as u32;
+                si.lpDesktop = view.desktop_name.as_ptr() as *mut _;
+                let mut pi = std::mem::zeroed();
+                ensure!(
+                    CreateProcessW(
+                        app.as_ptr(),
+                        cmd.as_mut_ptr(),
+                        std::ptr::null(),
+                        std::ptr::null(),
+                        0,
+                        CREATE_NO_WINDOW,
+                        std::ptr::null(),
+                        std::ptr::null(),
+                        &si,
+                        &mut pi
+                    ) != 0,
+                    "独立桌面放映启动失败：{}",
+                    std::io::Error::last_os_error()
+                );
+                CloseHandle(pi.hThread);
+                OwnedHandle::from_raw_handle(pi.hProcess as _)
+            };
             Ok(Self {
                 session_lock: Some(session_lock),
                 child,
+                view,
                 dir: dir.clone(),
                 token,
                 sequence: 0,
@@ -329,8 +362,17 @@ impl Presentation {
         }
         result
     }
+    fn child_exited(&self) -> Result<bool> {
+        unsafe {
+            match WaitForSingleObject(self.child.as_raw_handle() as isize, 0) {
+                WAIT_OBJECT_0 => Ok(true),
+                WAIT_TIMEOUT => Ok(false),
+                _ => Err(std::io::Error::last_os_error().into()),
+            }
+        }
+    }
     pub fn poll(&mut self) -> Result<State> {
-        if self.stopped {
+        if self.stopped || self.view.closed()? {
             return Ok(State::Ended);
         }
         if self.last.elapsed() >= Duration::from_millis(500) {
@@ -353,7 +395,7 @@ impl Presentation {
             );
             self.report = Some(report);
         }
-        let exit = self.child.try_wait()?;
+        let exited = self.child_exited()?;
         if let Some(report) = &self.report {
             match report.state {
                 State::Fault => anyhow::bail!(crate::tr_format!(
@@ -363,18 +405,19 @@ impl Presentation {
                 )),
                 State::Ended => return Ok(State::Ended),
                 State::Showing => {
-                    if exit.is_some() {
+                    if exited {
                         anyhow::bail!(crate::i18n::text("PowerPoint 放映控制进程异常退出"));
                     }
                     if now() - report.updated > 12 {
                         anyhow::bail!(crate::i18n::text("PowerPoint 放映控制进程未响应"));
                     }
+                    self.view.select(report.hwnd);
                     return Ok(State::Showing);
                 }
                 State::Starting => {}
             }
         }
-        if exit.is_some() {
+        if exited {
             anyhow::bail!(crate::i18n::text(
                 "PowerPoint 未能启动，请检查安装、激活和文件权限"
             ));
@@ -401,17 +444,20 @@ impl Presentation {
         );
         let started = Instant::now();
         while started.elapsed() < Duration::from_secs(4) {
-            if self.child.try_wait().ok().flatten().is_some() {
+            if self.child_exited().unwrap_or(false) {
                 break;
             }
             std::thread::sleep(Duration::from_millis(50));
         }
-        if self.child.try_wait().ok().flatten().is_none() {
+        if !self.child_exited().unwrap_or(false) {
             if let Some(report) = &self.report {
                 close_window(report.hwnd, report.pid, &self.token);
             }
-            let _ = self.child.kill();
-            let _ = self.child.wait();
+            unsafe {
+                let h = self.child.as_raw_handle() as isize;
+                TerminateProcess(h, 1);
+                WaitForSingleObject(h, 2000);
+            }
         }
         self.session_lock.take();
         cleanup(&self.dir);
@@ -420,6 +466,57 @@ impl Presentation {
 impl Drop for Presentation {
     fn drop(&mut self) {
         self.close();
+    }
+}
+// Check placement with an empty, uniquely named presentation before opening licensed data.
+// Keep the probe presentation alive until the real file is open in the same COM server.
+struct PlacementProbe(Dispatch);
+impl Drop for PlacementProbe {
+    fn drop(&mut self) {
+        let _ = self.0.set("Saved", Value::integer(-1));
+        let _ = self.0.method("Close", vec![]);
+    }
+}
+impl PlacementProbe {
+    fn open(app: &Dispatch, file: &Path, token: &str) -> Result<Self> {
+        let blank = Self(
+            app.get("Presentations")?
+                .object()?
+                .method("Add", vec![Value::integer(0)])?
+                .object()?,
+        );
+        blank
+            .0
+            .get("Slides")?
+            .object()?
+            .method("Add", vec![Value::integer(1), Value::integer(12)])?;
+        let name = format!("placement-{token}.pptx");
+        let path = file.with_file_name(&name);
+        let path = path.to_string_lossy();
+        let path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+        blank
+            .0
+            .method("SaveAs", vec![Value::string(path)?, Value::integer(24)])?;
+        let settings = blank.0.get("SlideShowSettings")?.object()?;
+        settings.set("ShowPresenterView", Value::integer(0))?;
+        let window = settings.method("Run", vec![])?.object()?;
+        let start = Instant::now();
+        let placed = loop {
+            if slideshow_windows(&name).len() == 1 {
+                break true;
+            }
+            if start.elapsed() > Duration::from_secs(2) {
+                break false;
+            }
+            Apartment::pump();
+            std::thread::sleep(Duration::from_millis(25));
+        };
+        let _ = window.get("View")?.object()?.method("Exit", vec![]);
+        ensure!(
+            placed,
+            "PowerPoint 未进入独立显示桌面。请关闭其他放映后重试。"
+        );
+        Ok(blank)
     }
 }
 struct Show {
@@ -434,6 +531,7 @@ struct Show {
 impl Show {
     fn open(file: &Path, token: &str, stop: &AtomicBool) -> Result<Self> {
         let app = Dispatch::create("PowerPoint.Application", true)?;
+        let probe = PlacementProbe::open(&app, file, token)?;
         let security = app.get("AutomationSecurity")?.number()?;
         app.set("AutomationSecurity", Value::integer(3))?;
         let opened = (|| {
@@ -462,6 +560,7 @@ impl Show {
         })();
         let restored = app.set("AutomationSecurity", Value::integer(security));
         let pres = opened?;
+        drop(probe);
         let mut owner = Self {
             guard: None,
             ink: None,
@@ -572,6 +671,24 @@ pub fn host(dir: &Path) -> Result<()> {
             && lease_valid(&dir, &request),
         "演示请求已停止"
     );
+    unsafe {
+        use windows_sys::Win32::System::StationsAndDesktops::*;
+        let mut name = [0u16; 128];
+        let mut bytes = 0;
+        ensure!(
+            GetUserObjectInformationW(
+                GetThreadDesktop(GetCurrentThreadId()),
+                UOI_NAME,
+                name.as_mut_ptr().cast(),
+                (name.len() * 2) as u32,
+                &mut bytes
+            ) != 0
+                && String::from_utf16_lossy(
+                    &name[..name.iter().position(|&c| c == 0).unwrap_or(name.len())]
+                ) == format!("EydAssets-{}", request.token),
+            "放映必须运行在专用桌面"
+        );
+    }
     let token = request.token.clone();
     let stop = Arc::new(AtomicBool::new(false));
     let finished = Arc::new(AtomicBool::new(false));

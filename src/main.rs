@@ -15,6 +15,7 @@ mod platform;
 mod ppt_dialog;
 mod ppt_guard;
 mod presentation;
+mod protected_view;
 mod session;
 mod watchdog;
 use anyhow::{ensure, Result};

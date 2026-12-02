@@ -527,6 +527,19 @@ impl App {
                 (&mut *app as *mut App).cast(),
             );
             ensure!(h != 0, crate::i18n::text("创建窗口失败"));
+            if matches!(app.role, Role::Viewer(_)) {
+                let mut actual = 0;
+                if SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE) == 0
+                    || GetWindowDisplayAffinity(h, &mut actual) == 0
+                    || actual != WDA_EXCLUDEFROMCAPTURE
+                {
+                    DestroyWindow(h);
+                    DeleteObject(font);
+                    anyhow::bail!(
+                        "系统未能启用内容窗口捕获保护，请在支持此功能的 Windows 桌面上打开。"
+                    );
+                }
+            }
             app.hwnd = h;
             app.language_menu = CreateMenu();
             ensure!(app.language_menu != 0, "Could not create the language menu");

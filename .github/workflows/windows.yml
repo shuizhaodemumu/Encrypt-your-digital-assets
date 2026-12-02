@@ -12,7 +12,12 @@ jobs:
       - run: cargo fmt --check
       - run: cargo fmt --manifest-path online-license/Cargo.toml --check
       - run: cargo test --manifest-path online-license/Cargo.toml --locked
-      - run: cargo test --locked
+      # Windows device tests share a first-run RSA key.
+      - name: Run Windows tests against a fresh device store
+        shell: pwsh
+        run: |
+          $env:OFFLINE_LICENSE_VLC_DATA_ROOT = Join-Path $env:RUNNER_TEMP 'OfflineLicenseVlcRust'
+          cargo test --locked -- --test-threads=1
       - run: cargo build --locked --release
       - uses: actions/upload-artifact@v7.0.2
         with:
